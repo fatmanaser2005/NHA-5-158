@@ -1234,8 +1234,8 @@ def test_predict_valid_request_returns_expected_schema(client, monkeypatch):
 def test_default_prediction_threshold_is_provisional_value(monkeypatch):
     monkeypatch.delenv(backend_main.PREDICTION_THRESHOLD_ENV, raising=False)
 
-    assert backend_main.DEFAULT_PREDICTION_THRESHOLD == 0.12672868322902756
-    assert backend_main._load_prediction_threshold() == 0.12672868322902756
+    assert backend_main.DEFAULT_PREDICTION_THRESHOLD == 0.14791524844088208
+    assert backend_main._load_prediction_threshold() == 0.14791524844088208
 
 
 def test_prediction_threshold_environment_override_is_respected(monkeypatch):
