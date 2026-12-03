@@ -39,7 +39,7 @@ PREDICTION_THRESHOLD_ENV = "DEALMIND_PREDICTION_THRESHOLD"
 # PROVISIONAL — Role 5 baseline demo threshold selected on validation using
 # best F1. It is not a final approved threshold; Role 6 may replace the baseline
 # model and threshold after comparison/evaluation.
-DEFAULT_PREDICTION_THRESHOLD = 0.12672868322902756
+DEFAULT_PREDICTION_THRESHOLD = 0.14791524844088208
 
 
 def _parse_prediction_threshold(

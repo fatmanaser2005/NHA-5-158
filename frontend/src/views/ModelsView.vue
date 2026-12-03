@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Chart from 'chart.js/auto'
-import { BASELINE, CART_BEHAVIOR, DATA_PREP, METRIC_COLUMNS, MODEL_ROWS, ROLE3_FUNNEL } from '@/services/reportsData'
+import { BASELINE, CART_BEHAVIOR, DATA_PREP, METRIC_COLUMNS, MODEL_ROWS, ROLE3_FUNNEL, ROLE6_MODEL } from '@/services/reportsData'
 import {
   formatInt,
   formatMetric,
@@ -12,10 +12,16 @@ import {
   humanizeFeature,
 } from '@/utils/formatters'
 
-// Chart 1: Logistic Regression coefficients
+// Chart 1: Top predictive drivers (Role 6 Random Forest importances + Role 5 LR coefficients)
 const coefCanvas = ref(null)
 let coefChart = null
+const driverTab = ref('rf') // 'rf' | 'lr'
 const topDrivers = computed(() => BASELINE.coefficients.slice(0, 12))
+const topRfDrivers = computed(() => ROLE6_MODEL.importances.slice(0, 12))
+function setDriverTab(tab) {
+  driverTab.value = tab
+  renderCoefChart()
+}
 
 // Chart 2: Price bands vs cart-vs-viewed move
 const priceCanvas = ref(null)
@@ -47,20 +53,30 @@ const darkTooltip = {
 function renderCoefChart() {
   if (!coefCanvas.value) return
   if (coefChart) coefChart.destroy()
-  const rows = topDrivers.value
+  const isRf = driverTab.value === 'rf'
+  const rows = isRf ? topRfDrivers.value : topDrivers.value
   coefChart = new Chart(coefCanvas.value, {
     type: 'bar',
     data: {
       labels: rows.map((r) => humanizeFeature(r.feature)),
       datasets: [
-        {
-          label: 'Standardized log1p coefficient',
-          data: rows.map((r) => r.coefficient),
-          backgroundColor: rows.map((r) => (r.coefficient >= 0 ? 'rgba(59, 130, 246, 0.78)' : 'rgba(249, 115, 22, 0.78)')),
-          borderColor: rows.map((r) => (r.coefficient >= 0 ? '#3B82F6' : '#F97316')),
-          borderWidth: 1,
-          borderRadius: 5,
-        },
+        isRf
+          ? {
+              label: 'Random Forest Gini importance',
+              data: rows.map((r) => r.importance),
+              backgroundColor: 'rgba(217, 249, 54, 0.78)',
+              borderColor: '#D9F936',
+              borderWidth: 1,
+              borderRadius: 5,
+            }
+          : {
+              label: 'Standardized log1p coefficient',
+              data: rows.map((r) => r.coefficient),
+              backgroundColor: rows.map((r) => (r.coefficient >= 0 ? 'rgba(59, 130, 246, 0.78)' : 'rgba(249, 115, 22, 0.78)')),
+              borderColor: rows.map((r) => (r.coefficient >= 0 ? '#3B82F6' : '#F97316')),
+              borderWidth: 1,
+              borderRadius: 5,
+            },
       ],
     },
     options: {
@@ -74,13 +90,16 @@ function renderCoefChart() {
           callbacks: {
             label(ctx) {
               const v = ctx.parsed.x
-              return ` Coefficient: ${v >= 0 ? '+' : ''}${v.toFixed(4)}`
+              return isRf
+                ? ` Importance: ${(v * 100).toFixed(2)}% (${v.toFixed(4)})`
+                : ` Coefficient: ${v >= 0 ? '+' : ''}${v.toFixed(4)}`
             },
           },
         },
       },
       scales: {
         x: {
+          beginAtZero: isRf,
           grid: { color: 'rgba(30, 39, 56, 0.55)' },
           ticks: { color: '#94A3B8', font: { size: 11 } },
         },
@@ -300,22 +319,84 @@ onBeforeUnmount(() => {
             </table>
           </div>
         </div>
+
+        <!-- Role 6 Random Forest candidates & test confusion matrix -->
+        <div class="sub-section">
+          <div class="eyebrow">Role 6 Random Forest Candidates (Jan 2020 Validation)</div>
+          <div class="table-wrap" style="margin-top: 8px">
+            <table class="data-table compact">
+              <thead>
+                <tr>
+                  <th>Candidate</th>
+                  <th class="r">Train PR-AUC</th>
+                  <th class="r">Val PR-AUC</th>
+                  <th class="r">Val ROC-AUC</th>
+                  <th class="r">Best F1</th>
+                  <th class="r">Threshold</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="c in ROLE6_MODEL.candidates" :key="c.key">
+                  <td class="strong">
+                    {{ c.label }}
+                    <span v-if="c.selected" class="badge badge-green" style="margin-left: 6px">Selected</span>
+                  </td>
+                  <td class="r num">{{ formatMetric(c.train_pr_auc) }}</td>
+                  <td class="r num strong">{{ formatMetric(c.pr_auc) }}</td>
+                  <td class="r num">{{ formatMetric(c.roc_auc) }}</td>
+                  <td class="r num">{{ formatMetric(c.best.f1) }}</td>
+                  <td class="r num">{{ formatMetric(c.best.threshold) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="cm-strip">
+            <span class="cm-chip">Feb 2020 Test Accuracy: <strong class="num">{{ formatRatioPct(ROLE6_MODEL.test.accuracy) }}</strong></span>
+            <span class="cm-chip">TN: <strong class="num">{{ formatInt(ROLE6_MODEL.test.confusionMatrix.tn) }}</strong></span>
+            <span class="cm-chip">FP: <strong class="num">{{ formatInt(ROLE6_MODEL.test.confusionMatrix.fp) }}</strong></span>
+            <span class="cm-chip">FN: <strong class="num">{{ formatInt(ROLE6_MODEL.test.confusionMatrix.fn) }}</strong></span>
+            <span class="cm-chip">TP: <strong class="num">{{ formatInt(ROLE6_MODEL.test.confusionMatrix.tp) }}</strong></span>
+          </div>
+        </div>
       </article>
 
       <!-- Top Predictive Drivers -->
       <article class="card">
         <div class="card-head">
           <div>
-            <h2 class="card-title">Top predictive drivers (Role 5)</h2>
-            <p class="card-sub">Top 12 standardized log1p coefficients by magnitude · Random Forest importances pending Role 6</p>
+            <h2 class="card-title">
+              {{ driverTab === 'rf' ? 'Top predictive drivers (Role 6 · Random Forest)' : 'Top predictive drivers (Role 5 · Logistic Regression)' }}
+            </h2>
+            <p class="card-sub">
+              {{
+                driverTab === 'rf'
+                  ? `Top 12 Gini feature importances from final ${ROLE6_MODEL.selectedVariant} pipeline`
+                  : 'Top 12 standardized log1p coefficients by magnitude'
+              }}
+            </p>
+          </div>
+          <div class="tab-pills">
+            <button type="button" class="tab-pill" :class="{ active: driverTab === 'rf' }" @click="setDriverTab('rf')">
+              Random Forest
+            </button>
+            <button type="button" class="tab-pill" :class="{ active: driverTab === 'lr' }" @click="setDriverTab('lr')">
+              Baseline LR
+            </button>
           </div>
         </div>
         <div class="coef-box">
-          <canvas ref="coefCanvas" aria-label="Logistic regression coefficient magnitudes" />
+          <canvas ref="coefCanvas" aria-label="Top predictive feature drivers" />
         </div>
         <p class="note-line">
-          Note: Coefficients come from <span class="mono">log1p</span>-transformed scaled features; scores are uncalibrated
-          (Role 5 baseline).
+          <template v-if="driverTab === 'rf'">
+            Final Random Forest artifact (<span class="mono">{{ ROLE6_MODEL.artifactSizeMb }} MB</span>,
+            sklearn <span class="mono">{{ ROLE6_MODEL.sklearnVersion }}</span>) evaluated once on Feb 2020 test with frozen
+            validation threshold <span class="mono">{{ formatMetric(ROLE6_MODEL.threshold) }}</span>.
+          </template>
+          <template v-else>
+            Note: Coefficients come from <span class="mono">log1p</span>-transformed scaled features; scores are uncalibrated
+            (Role 5 baseline).
+          </template>
         </p>
       </article>
     </section>
@@ -488,25 +569,52 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <!-- SECTION 3: Role 3 Funnel & Data Quality Slot -->
-    <section class="card callout pending role3-card">
+    <!-- SECTION 3: Role 3 Funnel & Data Quality Summary -->
+    <section class="card role3-card">
       <div class="r3-body">
         <div class="r3-head">
           <div>
             <h2 class="card-title">Funnel &amp; data quality summary (Role 3)</h2>
-            <p class="card-sub">Expected source: <span class="mono">{{ ROLE3_FUNNEL.expectedPath }}</span></p>
+            <p class="card-sub">Source: <span class="mono">{{ ROLE3_FUNNEL.expectedPath }}</span> &middot; Timezone: {{ ROLE3_FUNNEL.dataset.timezone }}</p>
           </div>
-          <span class="badge badge-amber">{{ ROLE3_FUNNEL.statusLabel }}</span>
+          <span class="badge badge-green">{{ ROLE3_FUNNEL.statusLabel }}</span>
         </div>
-        <p class="r3-copy">
-          Role 3's detailed monthly EDA breakdown will bind here automatically once merged. Verified global dataset prep
-          baselines (<span class="mono">dataset_prep_summary.json</span>):
-          <strong class="num">{{ formatInt(DATA_PREP.overall.total_valid_sessions) }}</strong> valid sessions,
-          <strong class="num">{{ formatInt(DATA_PREP.overall.sessions_with_cart_without_purchase) }}</strong> abandoned
-          cart sessions, and
-          <strong class="num">{{ formatPriceUnits(DATA_PREP.overall.total_recorded_purchase_pos_only) }}</strong>
-          positive-only recorded purchase price units (no currency assumed).
-        </p>
+        <div class="r3-grid">
+          <div class="r3-metric">
+            <div class="r3-label">Clean Events Audited</div>
+            <div class="r3-val num">{{ formatInt(ROLE3_FUNNEL.dataset.clean_rows) }}</div>
+            <div class="r3-sub">
+              From {{ formatInt(ROLE3_FUNNEL.dataset.total_raw_rows) }} raw rows &middot;
+              {{ formatInt(ROLE3_FUNNEL.dataQuality.null_session_rows_excluded) }} null-session rows &amp;
+              {{ formatInt(ROLE3_FUNNEL.dataQuality.multi_user_sessions_excluded) }} multi-user IDs excluded
+            </div>
+          </div>
+          <div class="r3-metric">
+            <div class="r3-label">Exact Duplicates Audited</div>
+            <div class="r3-val num">{{ formatInt(ROLE3_FUNNEL.dataQuality.exact_duplicates.total_extra_duplicate_rows) }}</div>
+            <div class="r3-sub">
+              Remove: {{ formatInt(ROLE3_FUNNEL.dataQuality.exact_duplicates.by_event_type.remove_from_cart.extra_duplicate_rows) }} &middot;
+              Cart: {{ formatInt(ROLE3_FUNNEL.dataQuality.exact_duplicates.by_event_type.cart.extra_duplicate_rows) }} &middot;
+              Purchase: {{ formatInt(ROLE3_FUNNEL.dataQuality.exact_duplicates.by_event_type.purchase.extra_duplicate_rows) }}
+            </div>
+          </div>
+          <div class="r3-metric">
+            <div class="r3-label">Catalog Missingness</div>
+            <div class="r3-val num">{{ formatPct(ROLE3_FUNNEL.dataQuality.missing_values.category_code.pct) }}</div>
+            <div class="r3-sub">
+              <span class="mono">category_code</span> missing &middot;
+              <span class="mono">brand</span> missing {{ formatPct(ROLE3_FUNNEL.dataQuality.missing_values.brand.pct) }}
+            </div>
+          </div>
+          <div class="r3-metric">
+            <div class="r3-label">Price Audit (No Currency)</div>
+            <div class="r3-val num">{{ formatInt(ROLE3_FUNNEL.dataQuality.price_audit.negative) }} neg / {{ formatInt(ROLE3_FUNNEL.dataQuality.price_audit.zero) }} zero</div>
+            <div class="r3-sub">
+              Range: {{ formatPriceUnits(ROLE3_FUNNEL.dataQuality.price_audit.min) }} to {{ formatPriceUnits(ROLE3_FUNNEL.dataQuality.price_audit.max) }} units &middot;
+              {{ formatInt(ROLE3_FUNNEL.dataQuality.price_audit.negative_by_event_type.purchase) }} negative purchase rows
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   </div>
@@ -517,6 +625,82 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 18px;
+}
+
+.tab-pills {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  background: #0b0f18;
+  border: 1px solid #1e2738;
+  border-radius: 9px;
+}
+
+.tab-pill {
+  border: 0;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.tab-pill.active {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.cm-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.cm-chip {
+  font-size: 12px;
+  color: #cbd5e1;
+  background: #0b0f18;
+  border: 1px solid #1e2738;
+  border-radius: 7px;
+  padding: 4px 10px;
+}
+
+.r3-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.r3-metric {
+  background: #0b0f18;
+  border: 1px solid #1e2738;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.r3-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #94a3b8;
+}
+
+.r3-val {
+  font-size: 19px;
+  font-weight: 700;
+  color: #f3f6fc;
+  margin-top: 4px;
+}
+
+.r3-sub {
+  font-size: 12px;
+  color: #94a3b8;
+  margin-top: 6px;
+  line-height: 1.45;
 }
 
 .m-head {
