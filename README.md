@@ -1,6 +1,48 @@
-# DealMind AI
+# DealMind AI — Basket Intelligence
 
-E-commerce intelligence system built for the DEPI Graduation Project (`NHA-5-158`). The project focuses on session-level Purchase Intent Prediction, Market Basket Recommendations (FP-Growth), RFM Customer Segmentation, and an interactive demo storefront with analytics.
+> **Built by Team FAYYAA (`Y²A³F`)** — *Six Minds. One Intelligence.*  
+> **DEPI Graduation Project (`NHA-5-158`)**
+
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Hugging%20Face%20Space-2563EB?style=for-the-badge&logo=huggingface)](https://iamyhe-dealmind-ai.hf.space)
+[![Backend Tests](https://img.shields.io/badge/Backend%20Tests-268%20Passed-16A34A?style=for-the-badge&logo=pytest)](#backend-setup)
+
+- **Live Application:** https://iamyhe-dealmind-ai.hf.space
+- **Hugging Face Space:** https://huggingface.co/spaces/iamyhe/DealMind-AI
+
+End-to-end **Zero-Leakage Purchase Intent Prediction** system built on 20.69M real e-commerce events (Oct 2019 – Feb 2020, UTC). Predicts purchase intent vs. cart abandonment risk **at the exact moment of first cart addition** using 20 strictly pre-cart & first-cart features, paired with an interactive **Vue 3** dashboard (**Analytics**, **Session Replay**, **What-If Live Simulator**, **Models**, Light/Dark mode, and EN/AR support).
+
+## Final Model Benchmarks (Zero-Leakage Temporal Split)
+
+| Model | Split | PR-AUC (Primary) | ROC-AUC | F1 | Threshold |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| **Logistic Regression (Baseline, `log1p`)** | Validation (Jan 2020) | 0.191 | 0.611 | 0.261 | 0.127 |
+| **Random Forest (`rf_d18_leaf30`)** | Validation (Jan 2020) | **0.225** | 0.642 | **0.285** | 0.148 |
+| **Random Forest (Final Single-Shot Test)** | Test (Feb 2020) | **0.219** | **0.648** | 0.279 | 0.148 *(frozen)* |
+
+*Feb 2020 Test Accuracy: **68.57%*** (`TP: 10,897` · `TN: 111,997` · `FP: 45,018` · `FN: 11,314`).
+
+## Team FAYYAA (`Y²A³F`)
+
+| Member | Role |
+| :--- | :--- |
+| **Yasmin** | Team Lead · Data Prep & Frontend |
+| **Youssef** | Backend Engineer |
+| **Ahmed Elkssas** | Data Analyst & Quality |
+| **Abdelrahman** | Data Analyst · Cart & Catalog |
+| **Ahmed Waleed** | ML Engineer · Baseline |
+| **Fatma** | ML Engineer · Comparison & Final Eval |
+
+## Frontend Setup
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173` (automatically connects to FastAPI at `http://localhost:8000` locally, or relative `/api` in production).
+
+---
 
 ## Repository Structure
 
