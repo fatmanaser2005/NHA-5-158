@@ -757,3 +757,30 @@ def predict(payload: PredictIn) -> dict[str, Any]:
     """Score one row using the full pipeline stored in model.joblib."""
     model = load_model()
     return _predict_with_model(model, payload.features)
+
+
+# ---------------------------------------------------------------------------
+# Optional production SPA serving (enabled inside Docker via SERVE_FRONTEND=1)
+# ---------------------------------------------------------------------------
+import os as _os
+
+if _os.getenv("SERVE_FRONTEND", "").strip().lower() in {"1", "true", "yes"}:
+    from fastapi.responses import FileResponse
+
+    _FRONTEND_DIST = (PROJECT_ROOT / "frontend" / "dist").resolve()
+
+    if _FRONTEND_DIST.is_dir():
+        @app.get("/{full_path:path}", include_in_schema=False)
+        def serve_spa(full_path: str):
+            if full_path == "api" or full_path.startswith("api/"):
+                raise HTTPException(status_code=404, detail="Resource not found")
+
+            candidate = (_FRONTEND_DIST / full_path).resolve()
+            if (
+                full_path
+                and candidate.is_relative_to(_FRONTEND_DIST)
+                and candidate.is_file()
+            ):
+                return FileResponse(candidate)
+
+            return FileResponse(_FRONTEND_DIST / "index.html")

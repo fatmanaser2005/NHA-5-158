@@ -5,7 +5,9 @@ import { computed, reactive } from 'vue'
  * mode: 'auto' (live API with mock fallback) | 'live' (live only) | 'mock' (bundled mock data only)
  */
 const LS_KEY = 'dealmind.settings.v1'
-const DEFAULT_BASE = 'http://localhost:8000'
+const IS_LOCAL_HOST =
+  typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname)
+const DEFAULT_BASE = IS_LOCAL_HOST ? 'http://localhost:8000' : ''
 
 const envBase = import.meta.env.VITE_API_BASE_URL
 // undefined -> default; '' -> relative (Vite dev proxy forwards /api)
@@ -72,7 +74,7 @@ export const connectionStatus = computed(() => {
   if (settings.mode === 'mock') return { tone: 'amber', label: 'Mock Mode', detail: 'Local Preview' }
   if (settings.connection === 'checking' || settings.connection === 'idle')
     return { tone: 'muted', label: 'Connecting…', detail: settings.baseUrl || 'relative /api' }
-  if (settings.connection === 'connected') return { tone: 'green', label: 'API Connected', detail: 'FastAPI Local' }
+  if (settings.connection === 'connected') return { tone: 'green', label: 'API Connected', detail: IS_LOCAL_HOST ? 'FastAPI Local' : 'FastAPI Live' }
   if (settings.mode === 'live') return { tone: 'red', label: 'API Unreachable', detail: 'Live API Only' }
   return { tone: 'amber', label: 'Mock Mode', detail: 'Local Preview' }
 })

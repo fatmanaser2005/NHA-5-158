@@ -169,6 +169,7 @@ const DICT = {
     'status.Connecting…': 'Connecting…',
     'status.API Unreachable': 'API Unreachable',
     'status.FastAPI Local': 'FastAPI Local',
+    'status.FastAPI Live': 'FastAPI Live',
     'status.Local Preview': 'Local Preview',
     'status.Live API Only': 'Live API Only',
     'footer.meta': 'Oct 2019 – Feb 2020 (UTC) · Zero-Leakage Temporal Split · Recorded Price Units',
