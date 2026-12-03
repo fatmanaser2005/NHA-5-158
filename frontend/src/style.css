@@ -446,3 +446,246 @@ button {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ==========================================================================
+   Light Mode, Color Harmony & Micro-Interactions (FAYYAA / Y²A³F)
+   ========================================================================== */
+:root {
+  --bg-nav: rgba(7, 10, 15, 0.88);
+  --bg-footer: rgba(7, 10, 15, 0.72);
+  --card-shadow: none;
+  --card-shadow-hover: 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+
+body,
+.card,
+.navbar,
+.site-footer,
+.btn,
+.badge,
+.segmented,
+.callout {
+  transition: background-color 0.22s ease, border-color 0.22s ease, color 0.18s ease, box-shadow 0.22s ease, transform 0.18s ease;
+}
+
+.card:hover {
+  box-shadow: var(--card-shadow-hover);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg-canvas: #eef2f8;
+  --bg-canvas-2: #e5ebf5;
+  --bg-card: #ffffff;
+  --bg-card-2: #f7f9fc;
+  --bg-elev: #eef3fa;
+  --bg-nav: rgba(255, 255, 255, 0.86);
+  --bg-footer: rgba(255, 255, 255, 0.9);
+  --border: #d7e0ee;
+  --border-hover: #adc0dc;
+
+  --text: #0f172a;
+  --text-2: #475569;
+  --text-3: #64748b;
+
+  --browse: #2563eb;
+  --browse-2: #1d4ed8;
+  --cart: #4d7c0f;
+  --cart-ink: #ffffff;
+  --outcome: #ea580c;
+  --success: #15803d;
+  --danger: #dc2626;
+  --warning: #b45309;
+
+  --shadow-pop: 0 20px 44px rgba(15, 23, 42, 0.14);
+  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px rgba(30, 41, 59, 0.05);
+  --card-shadow-hover: 0 4px 10px rgba(15, 23, 42, 0.06), 0 14px 30px rgba(37, 99, 235, 0.09);
+}
+
+[data-theme='light'] body {
+  background:
+    radial-gradient(1000px 520px at 8% -10%, rgba(37, 99, 235, 0.09), transparent 58%),
+    radial-gradient(880px 480px at 95% -5%, rgba(16, 185, 129, 0.07), transparent 55%),
+    radial-gradient(700px 420px at 50% 105%, rgba(234, 88, 12, 0.05), transparent 60%),
+    var(--bg-canvas);
+}
+
+[data-theme='light'] .card {
+  box-shadow: var(--card-shadow);
+}
+
+[data-theme='light'] .card:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--card-shadow-hover);
+}
+
+/* Crisp, high-contrast badges for Light Mode */
+[data-theme='light'] .badge {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+[data-theme='light'] .badge-blue {
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+  background: #eff6ff;
+}
+[data-theme='light'] .badge-lime {
+  color: #3f6212;
+  border-color: #bef264;
+  background: #ecfccb;
+}
+[data-theme='light'] .badge-orange {
+  color: #c2410c;
+  border-color: #fed7aa;
+  background: #fff7ed;
+}
+[data-theme='light'] .badge-green {
+  color: #15803d;
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+}
+[data-theme='light'] .badge-red {
+  color: #b91c1c;
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+[data-theme='light'] .badge-amber {
+  color: #b45309;
+  border-color: #fde68a;
+  background: #fffbeb;
+}
+
+/* Crisp buttons & hover effects for Light Mode */
+[data-theme='light'] .btn {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+[data-theme='light'] .btn:hover:not(:disabled) {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  transform: translateY(-1px);
+}
+[data-theme='light'] .btn-lime {
+  background: linear-gradient(135deg, #4d7c0f, #15803d);
+  border-color: #3f6212;
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(21, 128, 61, 0.22);
+}
+[data-theme='light'] .btn-lime:hover:not(:disabled) {
+  background: linear-gradient(135deg, #3f6212, #166534);
+  border-color: #365314;
+  box-shadow: 0 10px 24px rgba(21, 128, 61, 0.28);
+}
+[data-theme='light'] .btn-blue {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  border-color: #1d4ed8;
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.24);
+}
+[data-theme='light'] .btn-blue:hover:not(:disabled) {
+  background: linear-gradient(135deg, #1d4ed8, #1e40af);
+  border-color: #1e40af;
+}
+[data-theme='light'] .btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--text-2);
+}
+[data-theme='light'] .btn-ghost:hover:not(:disabled) {
+  background: #e2e8f0;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+[data-theme='light'] .link-arrow:hover {
+  color: #1e40af;
+}
+
+[data-theme='light'] .segmented {
+  background: #eef2f8;
+  border-color: #d7e0ee;
+}
+[data-theme='light'] .segmented button:hover {
+  background: rgba(15, 23, 42, 0.05);
+}
+[data-theme='light'] .segmented button.active {
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+}
+
+[data-theme='light'] .data-table th {
+  color: #475569;
+  border-bottom-color: #d7e0ee;
+}
+[data-theme='light'] .data-table td {
+  border-bottom-color: #e6ecf5;
+  color: #334155;
+}
+[data-theme='light'] .data-table td.strong {
+  color: #0f172a;
+}
+
+[data-theme='light'] .skeleton {
+  background: #e2e8f0;
+}
+[data-theme='light'] .skeleton::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+}
+
+[data-theme='light'] .callout {
+  background: #f8fafd;
+  border-color: #d7e0ee;
+}
+[data-theme='light'] .callout.pending {
+  border-color: #cbd5e1;
+}
+
+[data-theme='light'] * {
+  scrollbar-color: #cbd5e1 transparent;
+}
+[data-theme='light'] ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+}
+
+[data-lang='ar'] body {
+  font-family: 'Segoe UI', Tahoma, 'Inter Variable', 'Inter', system-ui, sans-serif;
+}
+
+/* Light mode SVG & timeline pills */
+[data-theme='light'] text.z-label {
+  fill: #334155 !important;
+  font-weight: 700;
+}
+[data-theme='light'] text.z-num {
+  fill: #0f172a !important;
+}
+[data-theme='light'] text.z-sub {
+  fill: #475569 !important;
+}
+[data-theme='light'] .funnel-tip {
+  background: rgba(255, 255, 255, 0.98) !important;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+}
+[data-theme='light'] .ev-pill.ev-view {
+  color: #1d4ed8 !important;
+  border-color: #93c5fd !important;
+  background: #eff6ff !important;
+}
+[data-theme='light'] .ev-pill.ev-cart {
+  color: #3f6212 !important;
+  border-color: #a3e635 !important;
+  background: #ecfccb !important;
+}
+[data-theme='light'] .ev-pill.ev-remove {
+  color: #b45309 !important;
+  border-color: #fcd34d !important;
+  background: #fffbeb !important;
+}
+[data-theme='light'] .ev-pill.ev-purchase {
+  color: #15803d !important;
+  border-color: #86efac !important;
+  background: #f0fdf4 !important;
+}

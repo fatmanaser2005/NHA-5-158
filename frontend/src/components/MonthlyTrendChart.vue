@@ -1,6 +1,7 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Chart from 'chart.js/auto'
+import { prefs } from '@/services/preferences'
 import { formatInt, formatPct } from '@/utils/formatters'
 
 const props = defineProps({
@@ -34,7 +35,7 @@ function buildConfig() {
           borderColor: '#3B82F6',
           backgroundColor: 'rgba(59, 130, 246, 0.14)',
           pointBackgroundColor: '#3B82F6',
-          pointBorderColor: '#070A0F',
+          pointBorderColor: prefs.theme === 'light' ? '#FFFFFF' : '#070A0F',
           pointBorderWidth: 1.5,
           pointRadius: pointRadius(props.monthly),
           borderWidth: 2.2,
@@ -43,10 +44,10 @@ function buildConfig() {
         {
           label: 'Overall Purchase Rate %',
           data: props.monthly.map((m) => m.overall_purchase_rate_pct),
-          borderColor: '#D9F936',
+          borderColor: prefs.theme === 'light' ? '#4D7C0F' : '#D9F936',
           backgroundColor: 'rgba(217, 249, 54, 0.12)',
-          pointBackgroundColor: '#D9F936',
-          pointBorderColor: '#070A0F',
+          pointBackgroundColor: prefs.theme === 'light' ? '#4D7C0F' : '#D9F936',
+          pointBorderColor: prefs.theme === 'light' ? '#FFFFFF' : '#070A0F',
           pointBorderWidth: 1.5,
           pointRadius: pointRadius(props.monthly),
           borderWidth: 2.2,
@@ -58,7 +59,7 @@ function buildConfig() {
           borderColor: '#F97316',
           backgroundColor: 'rgba(249, 115, 22, 0.12)',
           pointBackgroundColor: '#F97316',
-          pointBorderColor: '#070A0F',
+          pointBorderColor: prefs.theme === 'light' ? '#FFFFFF' : '#070A0F',
           pointBorderWidth: 1.5,
           pointRadius: pointRadius(props.monthly),
           borderWidth: 2.2,
@@ -72,7 +73,7 @@ function buildConfig() {
           borderColor: '#3B82F6',
           backgroundColor: 'rgba(59, 130, 246, 0.12)',
           pointBackgroundColor: '#3B82F6',
-          pointBorderColor: '#070A0F',
+          pointBorderColor: prefs.theme === 'light' ? '#FFFFFF' : '#070A0F',
           pointBorderWidth: 1.5,
           pointRadius: pointRadius(props.monthly),
           borderWidth: 2.2,
@@ -81,10 +82,10 @@ function buildConfig() {
         {
           label: 'Cart Sessions',
           data: props.monthly.map((m) => m.sessions_with_cart),
-          borderColor: '#D9F936',
+          borderColor: prefs.theme === 'light' ? '#4D7C0F' : '#D9F936',
           backgroundColor: 'rgba(217, 249, 54, 0.1)',
-          pointBackgroundColor: '#D9F936',
-          pointBorderColor: '#070A0F',
+          pointBackgroundColor: prefs.theme === 'light' ? '#4D7C0F' : '#D9F936',
+          pointBorderColor: prefs.theme === 'light' ? '#FFFFFF' : '#070A0F',
           pointBorderWidth: 1.5,
           pointRadius: pointRadius(props.monthly),
           borderWidth: 2.2,
@@ -96,7 +97,7 @@ function buildConfig() {
           borderColor: '#F97316',
           backgroundColor: 'rgba(249, 115, 22, 0.12)',
           pointBackgroundColor: '#F97316',
-          pointBorderColor: '#070A0F',
+          pointBorderColor: prefs.theme === 'light' ? '#FFFFFF' : '#070A0F',
           pointBorderWidth: 1.5,
           pointRadius: pointRadius(props.monthly),
           borderWidth: 2.2,
@@ -115,7 +116,7 @@ function buildConfig() {
         legend: {
           position: 'right',
           labels: {
-            color: '#94A3B8',
+            color: prefs.theme === 'light' ? '#475569' : '#94A3B8',
             usePointStyle: true,
             pointStyle: 'circle',
             boxWidth: 7,
@@ -125,11 +126,11 @@ function buildConfig() {
           },
         },
         tooltip: {
-          backgroundColor: '#0A0E16',
-          borderColor: '#2C3A52',
+          backgroundColor: prefs.theme === 'light' ? '#FFFFFF' : '#0A0E16',
+          borderColor: prefs.theme === 'light' ? '#CBD5E1' : '#2C3A52',
           borderWidth: 1,
-          titleColor: '#F3F6FC',
-          bodyColor: '#CBD5E1',
+          titleColor: prefs.theme === 'light' ? '#0F172A' : '#F3F6FC',
+          bodyColor: prefs.theme === 'light' ? '#334155' : '#CBD5E1',
           padding: 10,
           callbacks: {
             title(items) {
@@ -145,15 +146,15 @@ function buildConfig() {
       },
       scales: {
         x: {
-          grid: { color: 'rgba(30, 39, 56, 0.55)' },
-          ticks: { color: '#94A3B8', font: { size: 11 } },
+          grid: { color: prefs.theme === 'light' ? 'rgba(148, 163, 184, 0.28)' : 'rgba(30, 39, 56, 0.55)' },
+          ticks: { color: prefs.theme === 'light' ? '#475569' : '#94A3B8', font: { size: 11 } },
         },
         y: {
           min: 0,
           max: isRates ? 100 : undefined,
-          grid: { color: 'rgba(30, 39, 56, 0.55)' },
+          grid: { color: prefs.theme === 'light' ? 'rgba(148, 163, 184, 0.28)' : 'rgba(30, 39, 56, 0.55)' },
           ticks: {
-            color: '#94A3B8',
+            color: prefs.theme === 'light' ? '#475569' : '#94A3B8',
             font: { size: 11 },
             callback(v) {
               if (isRates) return `${v}%`

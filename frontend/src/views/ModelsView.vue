@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Chart from 'chart.js/auto'
+import { prefs } from '@/services/preferences'
 import { BASELINE, CART_BEHAVIOR, DATA_PREP, METRIC_COLUMNS, MODEL_ROWS, ROLE3_FUNNEL, ROLE6_MODEL } from '@/services/reportsData'
 import {
   formatInt,
@@ -41,14 +42,38 @@ const SIGNAL_TABS = [
   { id: 'weekday_utc', label: 'Weekday (UTC)' },
 ]
 
-const darkTooltip = {
-  backgroundColor: '#0A0E16',
-  borderColor: '#2C3A52',
-  borderWidth: 1,
-  titleColor: '#F3F6FC',
-  bodyColor: '#CBD5E1',
-  padding: 10,
-}
+const chartColors = () =>
+  prefs.theme === 'light'
+    ? {
+        grid: 'rgba(148, 163, 184, 0.28)',
+        tick: '#475569',
+        label: '#1E293B',
+        rfBg: 'rgba(77, 124, 15, 0.82)',
+        rfBorder: '#4D7C0F',
+        tooltip: {
+          backgroundColor: '#FFFFFF',
+          borderColor: '#CBD5E1',
+          borderWidth: 1,
+          titleColor: '#0F172A',
+          bodyColor: '#334155',
+          padding: 10,
+        },
+      }
+    : {
+        grid: 'rgba(30, 39, 56, 0.55)',
+        tick: '#94A3B8',
+        label: '#CBD5E1',
+        rfBg: 'rgba(217, 249, 54, 0.78)',
+        rfBorder: '#D9F936',
+        tooltip: {
+          backgroundColor: '#0A0E16',
+          borderColor: '#2C3A52',
+          borderWidth: 1,
+          titleColor: '#F3F6FC',
+          bodyColor: '#CBD5E1',
+          padding: 10,
+        },
+      }
 
 function renderCoefChart() {
   if (!coefCanvas.value) return
@@ -64,8 +89,8 @@ function renderCoefChart() {
           ? {
               label: 'Random Forest Gini importance',
               data: rows.map((r) => r.importance),
-              backgroundColor: 'rgba(217, 249, 54, 0.78)',
-              borderColor: '#D9F936',
+              backgroundColor: chartColors().rfBg,
+              borderColor: chartColors().rfBorder,
               borderWidth: 1,
               borderRadius: 5,
             }
@@ -86,7 +111,7 @@ function renderCoefChart() {
       plugins: {
         legend: { display: false },
         tooltip: {
-          ...darkTooltip,
+          ...chartColors().tooltip,
           callbacks: {
             label(ctx) {
               const v = ctx.parsed.x
@@ -100,12 +125,12 @@ function renderCoefChart() {
       scales: {
         x: {
           beginAtZero: isRf,
-          grid: { color: 'rgba(30, 39, 56, 0.55)' },
-          ticks: { color: '#94A3B8', font: { size: 11 } },
+          grid: { color: chartColors().grid },
+          ticks: { color: chartColors().tick, font: { size: 11 } },
         },
         y: {
           grid: { display: false },
-          ticks: { color: '#CBD5E1', font: { size: 11 } },
+          ticks: { color: chartColors().label, font: { size: 11 } },
         },
       },
     },
@@ -143,7 +168,7 @@ function renderPriceChart() {
       plugins: {
         legend: { display: false },
         tooltip: {
-          ...darkTooltip,
+          ...chartColors().tooltip,
           callbacks: {
             label(ctx) {
               const item = items[ctx.dataIndex]
@@ -156,8 +181,8 @@ function renderPriceChart() {
         x: { grid: { display: false }, ticks: { color: '#CBD5E1', font: { size: 11 } } },
         y: {
           beginAtZero: true,
-          grid: { color: 'rgba(30, 39, 56, 0.55)' },
-          ticks: { color: '#94A3B8', font: { size: 11 }, callback: (v) => `${v}%` },
+          grid: { color: chartColors().grid },
+          ticks: { color: chartColors().tick, font: { size: 11 }, callback: (v) => `${v}%` },
         },
       },
     },
@@ -177,7 +202,7 @@ function renderSignalChart() {
           label: 'Purchase rate %',
           data: items.map((d) => Number((d.purchase_rate * 100).toFixed(2))),
           backgroundColor: 'rgba(217, 249, 54, 0.72)',
-          borderColor: '#D9F936',
+          borderColor: chartColors().rfBorder,
           borderWidth: 1,
           borderRadius: 5,
         },
@@ -189,7 +214,7 @@ function renderSignalChart() {
       plugins: {
         legend: { display: false },
         tooltip: {
-          ...darkTooltip,
+          ...chartColors().tooltip,
           callbacks: {
             label(ctx) {
               const item = items[ctx.dataIndex]
@@ -202,13 +227,19 @@ function renderSignalChart() {
         x: { grid: { display: false }, ticks: { color: '#CBD5E1', font: { size: 10.5 } } },
         y: {
           beginAtZero: true,
-          grid: { color: 'rgba(30, 39, 56, 0.55)' },
-          ticks: { color: '#94A3B8', font: { size: 11 }, callback: (v) => `${v}%` },
+          grid: { color: chartColors().grid },
+          ticks: { color: chartColors().tick, font: { size: 11 }, callback: (v) => `${v}%` },
         },
       },
     },
   })
 }
+
+watch(() => prefs.theme, () => {
+  renderCoefChart()
+  renderPriceChart()
+  renderSignalChart()
+})
 
 onMounted(() => {
   renderCoefChart()
@@ -631,15 +662,15 @@ onBeforeUnmount(() => {
   display: inline-flex;
   gap: 4px;
   padding: 3px;
-  background: #0b0f18;
-  border: 1px solid #1e2738;
+  background: var(--bg-card-2);
+  border: 1px solid var(--border);
   border-radius: 9px;
 }
 
 .tab-pill {
   border: 0;
   background: transparent;
-  color: #94a3b8;
+  color: var(--text-2);
   font-size: 12px;
   font-weight: 600;
   padding: 5px 10px;
@@ -661,9 +692,9 @@ onBeforeUnmount(() => {
 
 .cm-chip {
   font-size: 12px;
-  color: #cbd5e1;
-  background: #0b0f18;
-  border: 1px solid #1e2738;
+  color: var(--text-2);
+  background: var(--bg-card-2);
+  border: 1px solid var(--border);
   border-radius: 7px;
   padding: 4px 10px;
 }
@@ -676,8 +707,8 @@ onBeforeUnmount(() => {
 }
 
 .r3-metric {
-  background: #0b0f18;
-  border: 1px solid #1e2738;
+  background: var(--bg-card-2);
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 12px 14px;
 }
@@ -686,19 +717,19 @@ onBeforeUnmount(() => {
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #94a3b8;
+  color: var(--text-2);
 }
 
 .r3-val {
   font-size: 19px;
   font-weight: 700;
-  color: #f3f6fc;
+  color: var(--text);
   margin-top: 4px;
 }
 
 .r3-sub {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-2);
   margin-top: 6px;
   line-height: 1.45;
 }

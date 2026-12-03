@@ -6,6 +6,7 @@ import StateError from '@/components/StateError.vue'
 import StateLoading from '@/components/StateLoading.vue'
 import { getReplaySession, getReplaySessions, predict, revealOutcome } from '@/services/api'
 import { settings } from '@/services/config'
+import { prefs } from '@/services/preferences'
 import {
   formatDuration,
   formatEventType,
@@ -37,6 +38,7 @@ const query = ref('')
 // Selected session detail state
 const activeId = ref('')
 const session = ref(null)
+watch(session, (s) => syncSimFromSession(s))
 const safeEvents = ref([])
 const detailLoading = ref(false)
 const detailError = ref(null)
@@ -45,6 +47,82 @@ const notFound = ref(false)
 // Prediction state (POST /api/predict)
 const prediction = ref(null)
 const predictLoading = ref(false)
+
+// Curated demo shortcuts (real Feb 2020 test cases)
+const QUICK_PICKS = [
+  { id: 'rs_068', tone: 'green', en: 'High Intent', ar: 'شراء مؤكد', hint: '0.39' },
+  { id: 'rs_074', tone: 'orange', en: 'Abandon', ar: 'ترك سلة', hint: '0.06' },
+  { id: 'rs_094', tone: 'blue', en: 'Borderline', ar: 'حالة حدّية', hint: '0.15' },
+]
+
+// Interactive What-If Simulator (calls live POST /api/predict)
+const RF_THRESHOLD = 0.1479
+const simOpen = ref(false)
+const simLoading = ref(false)
+const simResult = ref(null)
+const simVals = ref({
+  user_prior_sessions: 0,
+  avg_cart_price_at_first_cart_sec: 5,
+  seconds_to_first_cart: 60,
+  user_prior_purchase_sessions: 0,
+  views_before_cart: 2,
+})
+
+function syncSimFromSession(s) {
+  if (!s) return
+  simVals.value = {
+    user_prior_sessions: Math.min(50, Math.max(0, Math.round(Number(s.user_prior_sessions ?? 0)))),
+    avg_cart_price_at_first_cart_sec: Math.min(150, Math.max(0, Number(Number(s.avg_cart_price_at_first_cart_sec ?? 5).toFixed(2)))),
+    seconds_to_first_cart: Math.min(1800, Math.max(0, Math.round(Number(s.seconds_to_first_cart ?? 60)))),
+    user_prior_purchase_sessions: Math.min(20, Math.max(0, Math.round(Number(s.user_prior_purchase_sessions ?? 0)))),
+    views_before_cart: Math.min(40, Math.max(0, Math.round(Number(s.views_before_cart ?? 2)))),
+  }
+  simResult.value = null
+}
+
+let simTimer = null
+async function runWhatIf() {
+  if (!session.value) return
+  simLoading.value = true
+  try {
+    const priorBuys = Number(simVals.value.user_prior_purchase_sessions)
+    const priorSess = Math.max(Number(simVals.value.user_prior_sessions), priorBuys)
+    const nextCartPrice = Number(simVals.value.avg_cart_price_at_first_cart_sec)
+    const nextViews = Number(simVals.value.views_before_cart)
+    const baseViewPrice = Number(session.value.avg_viewed_price_before_cart ?? 0)
+    const modified = {
+      ...session.value,
+      user_prior_sessions: priorSess,
+      user_prior_purchase_sessions: priorBuys,
+      avg_cart_price_at_first_cart_sec: nextCartPrice,
+      seconds_to_first_cart: Number(simVals.value.seconds_to_first_cart),
+      views_before_cart: nextViews,
+      has_view_before_cart: nextViews > 0 ? 1 : 0,
+      has_prior_purchase: priorBuys > 0 ? 1 : 0,
+      price_ratio_cart_to_view:
+        baseViewPrice > 0 ? Number((nextCartPrice / baseViewPrice).toFixed(4)) : session.value.price_ratio_cart_to_view,
+    }
+    simResult.value = await predict(modified)
+  } finally {
+    simLoading.value = false
+  }
+}
+
+function scheduleWhatIf() {
+  if (simTimer) clearTimeout(simTimer)
+  simTimer = setTimeout(runWhatIf, 160)
+}
+
+function resetWhatIf() {
+  syncSimFromSession(session.value)
+}
+
+const simDelta = computed(() => {
+  const base = prediction.value?.modelScore
+  const next = simResult.value?.modelScore
+  if (base === null || base === undefined || next === null || next === undefined) return null
+  return next - base
+})
 
 // STRICT ZERO-LEAKAGE: hidden until the user explicitly clicks "Reveal outcome"
 const revealed = ref(false)
@@ -296,6 +374,25 @@ watch(
               placeholder="Filter page by rs_… ID"
               aria-label="Filter sessions on current page"
             />
+          </div>
+
+          <div class="qp-bar" :dir="prefs.lang === 'ar' ? 'rtl' : 'ltr'">
+            <span class="qp-label">{{ prefs.lang === 'ar' ? 'اختيارات سريعة:' : 'Quick picks:' }}</span>
+            <div class="qp-chips">
+              <button
+                v-for="p in QUICK_PICKS"
+                :key="p.id"
+                type="button"
+                class="qp-chip"
+                :class="[`qp-${p.tone}`, { active: activeId === p.id }]"
+                :title="`${p.id} (score ${p.hint})`"
+                @click="selectSession(p.id)"
+              >
+                <span class="qp-dot" />
+                <span>{{ prefs.lang === 'ar' ? p.ar : p.en }}</span>
+                <span class="qp-id mono" dir="ltr">{{ p.id }}</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -665,6 +762,182 @@ watch(
             </article>
           </div>
 
+          <!-- Interactive What-If Live Simulator -->
+          <section class="card whatif-card" :dir="prefs.lang === 'ar' ? 'rtl' : 'ltr'">
+            <div class="wi-head">
+              <div>
+                <div class="wi-title-row">
+                  <h2 class="card-title">
+                    {{ prefs.lang === 'ar' ? 'محاكي ماذا لو؟ (توقع فوري)' : 'What-If Live Simulator' }}
+                  </h2>
+                  <span class="badge badge-blue">Random Forest · Live API</span>
+                </div>
+                <p class="card-sub">
+                  {{
+                    prefs.lang === 'ar'
+                      ? 'عدّل أهم 5 ميزات وشوف توقع الموديل يتغيّر لحظياً عبر FastAPI بدون تعديل الجلسة الأصلية.'
+                      : 'Tweak the top 5 behavioral drivers and re-score live via FastAPI without altering the recorded session.'
+                  }}
+                </p>
+              </div>
+              <button
+                type="button"
+                class="btn btn-sm"
+                :class="simOpen ? 'btn-ghost' : 'btn-blue'"
+                @click="simOpen = !simOpen; if (simOpen && !simResult) runWhatIf()"
+              >
+                {{
+                  simOpen
+                    ? (prefs.lang === 'ar' ? 'إخفاء المحاكي' : 'Hide Simulator')
+                    : (prefs.lang === 'ar' ? 'جرّب المحاكي' : 'Try What-If')
+                }}
+              </button>
+            </div>
+
+            <Transition name="fade">
+              <div v-if="simOpen" class="wi-body">
+                <div class="wi-sliders">
+                  <label class="wi-field">
+                    <div class="wi-row">
+                      <span>{{ prefs.lang === 'ar' ? 'الجلسات السابقة للمستخدم' : 'User Prior Sessions' }}</span>
+                      <strong class="num">{{ simVals.user_prior_sessions }}</strong>
+                    </div>
+                    <input
+                      v-model.number="simVals.user_prior_sessions"
+                      type="range"
+                      min="0"
+                      max="50"
+                      step="1"
+                      @input="scheduleWhatIf"
+                    />
+                  </label>
+
+                  <label class="wi-field">
+                    <div class="wi-row">
+                      <span>{{ prefs.lang === 'ar' ? 'متوسط سعر السلة (وحدات)' : 'Avg Cart Price (Units)' }}</span>
+                      <strong class="num">{{ formatNumber(simVals.avg_cart_price_at_first_cart_sec, 2) }}</strong>
+                    </div>
+                    <input
+                      v-model.number="simVals.avg_cart_price_at_first_cart_sec"
+                      type="range"
+                      min="0"
+                      max="150"
+                      step="0.5"
+                      @input="scheduleWhatIf"
+                    />
+                  </label>
+
+                  <label class="wi-field">
+                    <div class="wi-row">
+                      <span>{{ prefs.lang === 'ar' ? 'الوقت حتى أول إضافة (ثانية)' : 'Seconds to First Cart' }}</span>
+                      <strong class="num">{{ formatDuration(simVals.seconds_to_first_cart) }}</strong>
+                    </div>
+                    <input
+                      v-model.number="simVals.seconds_to_first_cart"
+                      type="range"
+                      min="0"
+                      max="1800"
+                      step="10"
+                      @input="scheduleWhatIf"
+                    />
+                  </label>
+
+                  <label class="wi-field">
+                    <div class="wi-row">
+                      <span>{{ prefs.lang === 'ar' ? 'مرات الشراء السابقة' : 'Prior Purchase Sessions' }}</span>
+                      <strong class="num">{{ simVals.user_prior_purchase_sessions }}</strong>
+                    </div>
+                    <input
+                      v-model.number="simVals.user_prior_purchase_sessions"
+                      type="range"
+                      min="0"
+                      max="20"
+                      step="1"
+                      @input="scheduleWhatIf"
+                    />
+                  </label>
+
+                  <label class="wi-field">
+                    <div class="wi-row">
+                      <span>{{ prefs.lang === 'ar' ? 'المشاهدات قبل السلة' : 'Views Before Cart' }}</span>
+                      <strong class="num">{{ simVals.views_before_cart }}</strong>
+                    </div>
+                    <input
+                      v-model.number="simVals.views_before_cart"
+                      type="range"
+                      min="0"
+                      max="40"
+                      step="1"
+                      @input="scheduleWhatIf"
+                    />
+                  </label>
+                </div>
+
+                <div class="wi-result">
+                  <div class="wi-scores">
+                    <div class="wi-score-box">
+                      <span class="wi-k">{{ prefs.lang === 'ar' ? 'السكور الأصلي' : 'Original Score' }}</span>
+                      <strong class="wi-v num">
+                        {{ prediction?.modelScore != null ? formatNumber(prediction.modelScore, 4) : '—' }}
+                      </strong>
+                    </div>
+                    <span class="wi-arrow" dir="ltr">→</span>
+                    <div class="wi-score-box highlight">
+                      <span class="wi-k">{{ prefs.lang === 'ar' ? 'السكور المحاكى' : 'Simulated Score' }}</span>
+                      <strong class="wi-v num">
+                        {{ simLoading ? '…' : (simResult?.modelScore != null ? formatNumber(simResult.modelScore, 4) : '—') }}
+                      </strong>
+                    </div>
+                    <span
+                      v-if="simDelta !== null && !simLoading"
+                      class="badge"
+                      :class="simDelta >= 0 ? 'badge-green' : 'badge-orange'"
+                      dir="ltr"
+                    >
+                      {{ simDelta >= 0 ? '+' : '' }}{{ formatNumber(simDelta, 4) }}
+                    </span>
+                    <span
+                      v-if="simResult?.prediction !== null && simResult?.prediction !== undefined && !simLoading"
+                      class="badge"
+                      :class="simResult.prediction === 1 ? 'badge-green' : 'badge-orange'"
+                    >
+                      {{
+                        simResult.prediction === 1
+                          ? (prefs.lang === 'ar' ? 'الفئة 1 (نية شراء عالية)' : 'Class 1 (High Intent)')
+                          : (prefs.lang === 'ar' ? 'الفئة 0 (احتمال ترك السلة)' : 'Class 0 (Abandonment Risk)')
+                      }}
+                    </span>
+                  </div>
+
+                  <div class="wi-meter-wrap" dir="ltr">
+                    <div class="wi-meter">
+                      <div
+                        class="wi-meter-fill"
+                        :class="(simResult?.modelScore ?? 0) >= RF_THRESHOLD ? 'high' : 'low'"
+                        :style="{ width: `${Math.min(100, Math.max(2, ((simResult?.modelScore ?? prediction?.modelScore ?? 0) / 0.5) * 100))}%` }"
+                      />
+                      <div class="wi-thr" :style="{ left: `${(RF_THRESHOLD / 0.5) * 100}%` }" title="Frozen Val Threshold: 0.1479" />
+                    </div>
+                    <div class="wi-meter-meta">
+                      <span>0.00</span>
+                      <span>Threshold {{ RF_THRESHOLD }}</span>
+                      <span>0.50+</span>
+                    </div>
+                  </div>
+
+                  <div class="wi-actions">
+                    <button type="button" class="btn btn-sm btn-blue" :disabled="simLoading" @click="runWhatIf">
+                      {{ simLoading ? (prefs.lang === 'ar' ? 'جاري التوقع…' : 'Scoring…') : (prefs.lang === 'ar' ? 'توقع الآن' : 'Predict Live') }}
+                    </button>
+                    <button type="button" class="btn btn-sm btn-ghost" @click="resetWhatIf">
+                      {{ prefs.lang === 'ar' ? 'إعادة لقيم الجلسة' : 'Reset to Session' }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </Transition>
+          </section>
+
           <!-- Collapsible 25-Feature Inspector Accordion (closed by default) -->
           <div class="card accordion-card">
             <button
@@ -773,7 +1046,7 @@ watch(
 }
 .session-row:hover {
   border-color: var(--border-hover);
-  background: #141b29;
+  background: var(--bg-elev);
 }
 .session-row.active {
   background: var(--browse);
@@ -795,6 +1068,7 @@ watch(
   color: var(--text-2);
   line-height: 1;
 }
+.session-row.active .sr-id,
 .session-row.active .sr-chev {
   color: #fff;
 }
@@ -1335,5 +1609,203 @@ watch(
     grid-column: 3;
     text-align: left;
   }
+}
+
+/* Quick Picks strip */
+.qp-bar {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.qp-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+}
+.qp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.qp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--bg-card-2);
+  color: var(--text-2);
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+.qp-chip:hover {
+  border-color: var(--border-hover);
+  color: var(--text);
+  transform: translateY(-1px);
+}
+.qp-chip.active {
+  border-color: var(--browse);
+  background: rgba(37, 99, 235, 0.14);
+  color: var(--text);
+}
+.qp-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+}
+.qp-green .qp-dot { background: var(--success); }
+.qp-orange .qp-dot { background: var(--outcome); }
+.qp-blue .qp-dot { background: var(--browse-2); }
+.qp-id {
+  font-size: 0.68rem;
+  color: var(--text-3);
+}
+
+/* What-If Live Simulator */
+.whatif-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.wi-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.wi-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.wi-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.wi-sliders {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+.wi-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-card-2);
+}
+.wi-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--text-2);
+}
+.wi-row strong {
+  color: var(--text);
+  font-size: 0.84rem;
+}
+.wi-field input[type='range'] {
+  width: 100%;
+  accent-color: var(--browse);
+  cursor: pointer;
+}
+.wi-result {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-card-2);
+}
+.wi-scores {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.wi-score-box {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+}
+.wi-score-box.highlight {
+  border-color: var(--browse);
+}
+.wi-k {
+  font-size: 0.68rem;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.wi-v {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.wi-arrow {
+  color: var(--text-3);
+  font-weight: 700;
+}
+.wi-meter-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.wi-meter {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  overflow: visible;
+}
+.wi-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.22s ease, background 0.22s ease;
+}
+.wi-meter-fill.high {
+  background: linear-gradient(90deg, var(--browse), var(--success));
+}
+.wi-meter-fill.low {
+  background: linear-gradient(90deg, var(--browse), var(--outcome));
+}
+.wi-thr {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--text);
+  border-radius: 2px;
+}
+.wi-meter-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: var(--text-3);
+}
+.wi-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 </style>

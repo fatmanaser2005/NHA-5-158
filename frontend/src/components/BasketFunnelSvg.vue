@@ -218,7 +218,7 @@ const activeZone = computed(() => zones.value.find((z) => z.id === hovered.value
               :y1="y"
               x2="652"
               :y2="y"
-              stroke="#D9F936"
+              stroke="var(--cart)"
               stroke-opacity="0.28"
               stroke-width="1.05"
             />
@@ -229,7 +229,7 @@ const activeZone = computed(() => zones.value.find((z) => z.id === hovered.value
               y1="66"
               :x2="r.xBot"
               y2="244"
-              stroke="#D9F936"
+              stroke="var(--cart)"
               stroke-opacity="0.32"
               stroke-width="1.05"
             />
@@ -262,7 +262,7 @@ const activeZone = computed(() => zones.value.find((z) => z.id === hovered.value
           </g>
 
           <!-- Zone boundary dividers -->
-          <line x1="256" y1="68" x2="256" y2="242" stroke="#D9F936" stroke-opacity="0.45" stroke-width="1.4" />
+          <line x1="256" y1="68" x2="256" y2="242" stroke="var(--cart)" stroke-opacity="0.45" stroke-width="1.4" />
           <line x1="448" y1="68" x2="448" y2="242" stroke="#F97316" stroke-opacity="0.55" stroke-width="1.4" />
 
           <!-- Subtle area glow under the funnel curve -->
@@ -297,7 +297,7 @@ const activeZone = computed(() => zones.value.find((z) => z.id === hovered.value
               :cy="n.y"
               :r="hovered === n.zone.id && n.main ? n.r + 1.8 : n.r"
               :fill="n.c"
-              stroke="#070A0F"
+              stroke="var(--bg-card)"
               stroke-width="1.5"
               class="node-dot"
             />
@@ -312,7 +312,7 @@ const activeZone = computed(() => zones.value.find((z) => z.id === hovered.value
           stroke-width="2.2"
           stroke-linejoin="round"
         />
-        <path d="M 256 68 L 448 68 M 256 242 L 448 242" fill="none" stroke="#D9F936" stroke-width="2.2" />
+        <path d="M 256 68 L 448 68 M 256 242 L 448 242" fill="none" stroke="var(--cart)" stroke-width="2.2" />
         <path
           d="M 448 68 L 644 68 Q 652 68 648 78 L 598 228 Q 593 242 576 242 L 448 242"
           fill="none"
@@ -428,7 +428,7 @@ const activeZone = computed(() => zones.value.find((z) => z.id === hovered.value
           @mouseenter="hovered = 'cart'"
           @mouseleave="hovered = null"
         >
-          <span class="l-dot" style="background: #d9f936; box-shadow: 0 0 8px rgba(217, 249, 54, 0.65)" />
+          <span class="l-dot" style="background: var(--cart); box-shadow: 0 0 8px rgba(217, 249, 54, 0.65)" />
           <div class="l-copy">
             <div class="l-row">
               <span class="l-name">Cart</span>
@@ -497,7 +497,7 @@ const activeZone = computed(() => zones.value.find((z) => z.id === hovered.value
   letter-spacing: -0.02em;
 }
 .z-sub {
-  fill: #94a3b8;
+  fill: var(--text-2);
   font-size: 11px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -516,7 +516,7 @@ const activeZone = computed(() => zones.value.find((z) => z.id === hovered.value
   left: 50%;
   bottom: 4px;
   transform: translateX(-50%);
-  background: rgba(10, 14, 22, 0.96);
+  background: var(--bg-card);
   border: 1px solid var(--border-hover);
   border-radius: 10px;
   padding: 9px 13px;
@@ -650,4 +650,5 @@ const activeZone = computed(() => zones.value.find((z) => z.id === hovered.value
     grid-template-columns: 1fr;
   }
 }
+
 </style>

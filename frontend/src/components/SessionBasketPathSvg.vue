@@ -213,8 +213,8 @@ const allInteractiveNodes = computed(() => [...browseNodes.value, ...cartNodes.v
         <!-- Zone 2: CART (Acid Lime) -->
         <g :clip-path="`url(#${uid}-z2)`">
           <rect x="256" y="54" width="182" height="180" fill="#D9F936" fill-opacity="0.07" />
-          <line v-for="y in hRibs" :key="`c-h-${y}`" x1="28" :y1="y" x2="652" :y2="y" stroke="#D9F936" stroke-opacity="0.26" stroke-width="1" />
-          <line v-for="(r, i) in vRibs" :key="`c-v-${i}`" :x1="r.xTop" y1="58" :x2="r.xBot" y2="230" stroke="#D9F936" stroke-opacity="0.3" stroke-width="1" />
+          <line v-for="y in hRibs" :key="`c-h-${y}`" x1="28" :y1="y" x2="652" :y2="y" stroke="var(--cart)" stroke-opacity="0.26" stroke-width="1" />
+          <line v-for="(r, i) in vRibs" :key="`c-v-${i}`" :x1="r.xTop" y1="58" :x2="r.xBot" y2="230" stroke="var(--cart)" stroke-opacity="0.3" stroke-width="1" />
         </g>
 
         <!-- Zone 3: OUTCOME (Vivid Orange — dimmed until revealed) -->
@@ -252,7 +252,7 @@ const allInteractiveNodes = computed(() => [...browseNodes.value, ...cartNodes.v
         </g>
 
         <!-- Zone divider + dashed orange PREDICTION CUTOFF line -->
-        <line x1="256" y1="60" x2="256" y2="228" stroke="#D9F936" stroke-opacity="0.45" stroke-width="1.3" />
+        <line x1="256" y1="60" x2="256" y2="228" stroke="var(--cart)" stroke-opacity="0.45" stroke-width="1.3" />
         <line
           x1="438"
           y1="60"
@@ -295,7 +295,7 @@ const allInteractiveNodes = computed(() => [...browseNodes.value, ...cartNodes.v
 
         <!-- Outcome withheld badge inside right zone before reveal -->
         <g v-if="!revealed" pointer-events="none">
-          <rect x="486" y="132" width="122" height="28" rx="14" fill="#0B0F17" fill-opacity="0.88" stroke="#F97316" stroke-opacity="0.45" />
+          <rect x="486" y="132" width="122" height="28" rx="14" fill="var(--bg-elev)" fill-opacity="0.96" stroke="#F97316" stroke-opacity="0.45" />
           <text x="547" y="150" text-anchor="middle" class="lock-label">OUTCOME WITHHELD</text>
         </g>
 
@@ -313,7 +313,7 @@ const allInteractiveNodes = computed(() => [...browseNodes.value, ...cartNodes.v
             :cy="n.y"
             :r="hoveredNode?.key === n.key ? n.r + 1.8 : n.r"
             :fill="n.color"
-            stroke="#070A0F"
+            stroke="var(--bg-card)"
             stroke-width="1.6"
           />
         </g>
@@ -327,7 +327,7 @@ const allInteractiveNodes = computed(() => [...browseNodes.value, ...cartNodes.v
         stroke-width="2"
         stroke-linejoin="round"
       />
-      <path d="M 256 60 L 438 60 M 256 228 L 438 228" fill="none" stroke="#D9F936" stroke-width="2" />
+      <path d="M 256 60 L 438 60 M 256 228 L 438 228" fill="none" stroke="var(--cart)" stroke-width="2" />
       <path
         d="M 438 60 L 644 60 Q 652 60 648 70 L 598 214 Q 593 228 576 228 L 438 228"
         fill="none"
@@ -381,18 +381,18 @@ const allInteractiveNodes = computed(() => [...browseNodes.value, ...cartNodes.v
   display: block;
 }
 .z-head {
-  fill: #e2e8f0;
+  fill: var(--text);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.14em;
 }
 .direct-note {
-  fill: #64748b;
+  fill: var(--text-3);
   font-size: 11.5px;
   font-weight: 500;
 }
 .lock-label {
-  fill: #fdba74;
+  fill: var(--outcome);
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -410,7 +410,7 @@ const allInteractiveNodes = computed(() => [...browseNodes.value, ...cartNodes.v
   gap: 8px;
   flex-wrap: wrap;
   justify-content: center;
-  background: rgba(10, 14, 22, 0.96);
+  background: var(--bg-card);
   border: 1px solid var(--border-hover);
   border-radius: 9px;
   padding: 6px 12px;
