@@ -92,6 +92,6 @@ Key data handling decisions (documented in `data/processed/*.json`):
 ## Team Setup (Getting the Data)
 
 1. Clone this repository: `git clone https://github.com/nhahub/NHA-5-158.git`
-2. Enter the folder: `cd NHA-5-158`
+2. Enter the folder: `cd NHA-5-158`.
 3. Download the Parquet files you need from the shared Google Drive folder (`DealMind_AI_Datasets/01_Modeling_Datasets/`) and place them inside `data/processed/`.
 4. The SQLite database (`data/dealmind.db`) and audit reports (`data/processed/*.json`) are already included in this repo.
